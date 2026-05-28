@@ -2,7 +2,7 @@
 % Please edit documentation in R/powerAnalysis.R
 \name{runPowerAnalysis}
 \alias{runPowerAnalysis}
-\title{The wrapper function for power analysis}
+\title{Compute power for eQTL effects in cell types}
 \usage{
 runPowerAnalysis(
   marginal_list,
@@ -27,7 +27,7 @@ runPowerAnalysis(
   CI_nsim = 1000,
   CI_conf = 0.05,
   n_cores = 2L,
-  parallelization = c("pbmcapply", "future.apply", "parallel", "biocparallel"),
+  parallelization = c("parallel", "biocparallel", "pbmcapply", "future.apply"),
   BPPARAM = NULL,
   future.seed = FALSE,
   data_maxsize = 1
