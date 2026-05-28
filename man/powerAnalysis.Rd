@@ -22,11 +22,12 @@ powerAnalysis(
   nCellPerPool = NULL,
   alpha = 0.05,
   nsims = 100,
-  ncores = 2L,
-  parallelization = c("pbmcapply", "future.apply", "parallel", "biocparallel"),
+  n_cores = 2L,
+  parallelization = c("parallel", "biocparallel", "pbmcapply", "future.apply"),
   BPPARAM = NULL,
   future.seed = FALSE,
-  data_maxsize = 1
+  data_maxsize = 1,
+  ...
 )
 }
 \arguments{
@@ -68,15 +69,16 @@ of \code{marginal_list[[geneid]]$frame}. The default is "indiv".}
 
 \item{nsims}{number of simulations for calculating the power. This parameter will affect the resolution of the power value.}
 
-\item{ncores}{a positive integer value (greater or equal to 1) to specify the
+\item{n_cores}{a positive integer value (greater or equal to 1) to specify the
 number of CPU cores used in parallelization. The default is 2.}
 
 \item{parallelization}{a string scalar specifying the parallelization backend
 used when simulating data. Must be one of "parallel", "future.apply",
 "biocparallel", or "pbmcapply". The default value is "pbmcapply". See details.}
 
-\item{BPPARAM}{a BiocParallelParam class object (from \code{BiocParallel} R package)
-that must be specified when using \code{parallelization = "biocparallel"}. Either
+\item{BPPARAM}{a \code{\link[BiocParallel:BiocParallelParam-class]{BiocParallel::BiocParallelParam()}} class object
+(from \code{BiocParallel} R package) that may be specified when using
+\code{parallelization = "biocparallel"}. Either
 \code{BiocParallel::SnowParam()} or \code{BiocParallel::MulticoreParam()}
 can be used to initialize, depending on the operating system. BPPARAM is
 not used in other parallelization options. The default is NULL.}
@@ -90,6 +92,8 @@ other parallelization options. The default is FALSE.}
 \item{data_maxsize}{a positive numeric value used to set max marginal_list size
 in GiB increments. Used only when \code{parallelization = "future.apply"}.
 The default is 1.}
+
+\item{...}{additional arguments passed to internal functions.}
 }
 \value{
 a list of named features, each containing a list with the following items:

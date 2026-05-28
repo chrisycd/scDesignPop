@@ -26,7 +26,7 @@ runPowerAnalysis(
   gene_number = 800,
   CI_nsim = 1000,
   CI_conf = 0.05,
-  ncores = 2L,
+  n_cores = 2L,
   parallelization = c("pbmcapply", "future.apply", "parallel", "biocparallel"),
   BPPARAM = NULL,
   future.seed = FALSE,
@@ -80,15 +80,16 @@ of \code{marginal_list[[geneid]]$frame}. The default is "indiv".}
 
 \item{CI_conf}{Bootstrap CI interval.}
 
-\item{ncores}{a positive integer value (greater or equal to 1) to specify the
+\item{n_cores}{a positive integer value (greater or equal to 1) to specify the
 number of CPU cores used in parallelization. The default is 2.}
 
 \item{parallelization}{a string scalar specifying the parallelization backend
 used when simulating data. Must be one of "parallel", "future.apply",
 "biocparallel", or "pbmcapply". The default value is "pbmcapply". See details.}
 
-\item{BPPARAM}{a BiocParallelParam class object (from \code{BiocParallel} R package)
-that must be specified when using \code{parallelization = "biocparallel"}. Either
+\item{BPPARAM}{a \code{\link[BiocParallel:BiocParallelParam-class]{BiocParallel::BiocParallelParam()}} class object
+(from \code{BiocParallel} R package) that may be specified when using
+\code{parallelization = "biocparallel"}. Either
 \code{BiocParallel::SnowParam()} or \code{BiocParallel::MulticoreParam()}
 can be used to initialize, depending on the operating system. BPPARAM is
 not used in other parallelization options. The default is NULL.}

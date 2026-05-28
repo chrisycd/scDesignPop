@@ -13,7 +13,7 @@ constructDataPop(
   sampid_vec = NULL,
   copula_variable = celltype_colname,
   n_quantiles = 10,
-  slot_name = "counts",
+  assay_use = "counts",
   snp_mode = c("single", "multi"),
   time_colname = NULL,
   celltype_colname = "cell_type",
@@ -52,7 +52,7 @@ time_colname, copula will be fitted per time quantile.}
 \item{n_quantiles}{an integer value used for how many time quantiles of continuous
 cell states will be assigned for copula fitting. The default is 10.}
 
-\item{slot_name}{a string scalar specifying the slot to use in input \code{sce}.
+\item{assay_use}{a string scalar specifying the slot to use in input \code{sce}.
 The default is "counts".}
 
 \item{snp_mode}{a string scalar specifying the type of SNP mode used in the marginal

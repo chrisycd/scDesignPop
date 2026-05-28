@@ -8,15 +8,16 @@
 #' if "future.apply" is used, then \code{future_lapply} is called from the \code{future.apply} package;
 #' if "pbmcapply" is used, then \code{pbmclapply} is called from the \code{pbmcapply} package.
 #'
-#' @param data_list a list of input data.
+#' @param data_list a list of input data created by [constructDataPop()].
 #' @param mean_formula a string scalar to specify the mean formula, including
 #'     random effects (if any) but without SNP genotypes or SNP genotype interaction effects.
-#' @param model_family a string scalar to specify model fitting used.
+#' @param model_family a string scalar to specify model fitting used.  Must be one
+#'     of either 'nb', 'poisson', 'gaussian', 'binomial', 'zinb', 'zip', or 'lognormal'.
 #' @param interact_colnames a string scalar or vector for the variable names that
 #'     have first-order interaction with SNP genotypes.
 #' @param parallelization a string scalar specifying the parallelization backend
 #'     used during marginal fitting. Must be one of either "parallel", "future.apply",
-#'     "biocparallel", or "pbmcapply". The default value is "pbmcapply". See details.
+#'     "biocparallel", or "pbmcapply". The default value is "parallel". See details.
 #' @param n_cores positive integer value (greater or equal to 1) to specify the
 #'     number of CPU cores used in parallelization. The default is 2.
 #' @param loc_colname a string scalar for column name of SNP position variable.
@@ -35,15 +36,16 @@
 #'     \code{force_formula = FALSE} and \code{length(geno_interact_names) > 0}.
 #' @param keep_cellnames a logical scalar for whether to keep cell barcode names.
 #'     If \code{keep_cellnames = TRUE}, the memory will be larger. The default is FALSE.
-#' @param BPPARAM a BiocParallelParam class object (from \code{BiocParallel} R package)
-#'     that must be specified when using \code{parallelization = "biocparallel"}. Either
+#' @param BPPARAM a [BiocParallel::BiocParallelParam()] class object
+#'     (from \code{BiocParallel} R package) that may be specified when using
+#'     \code{parallelization = "biocparallel"}. Either
 #'     \code{BiocParallel::SnowParam()} or \code{BiocParallel::MulticoreParam()}
 #'     can be used to initialize, depending on the operating system. BPPARAM is
 #'     not used in other parallelization options. The default is NULL.
 #' @param future.seed a logical or an integer (of length one or seven), or a list
 #'     of length(X) with pre-generated random seeds that can be specified when using
-#'     \code{parallelization = "future.apply"}. See \code{future.apply::future_eapply}
-#'     documentation for more details on its usage. future.seed is not used in
+#'     \code{parallelization = "future.apply"}. See [future.apply::future_eapply()]
+#'     for more details on its usage. future.seed is not used in
 #'     other parallelization options. The default is FALSE.
 #' @param data_maxsize a positive numeric value used to set max data_list size
 #'     in GiB increments. Used only when \code{parallelization = "future.apply"}.
@@ -69,8 +71,8 @@ fitMarginalPop <- function(data_list,
                            mean_formula,
                            model_family = "nb",
                            interact_colnames = NULL,
-                           parallelization = c("pbmcapply", "future.apply",
-                                               "parallel", "biocparallel"),
+                           parallelization = c("parallel", "biocparallel",
+                                               "pbmcapply", "future.apply"),
                            n_cores = 2L,
                            loc_colname = "POS",
                            snp_colname = "snp_id",
@@ -89,7 +91,11 @@ fitMarginalPop <- function(data_list,
     more_args <- list(...)
 
     # backward compat.
-    if(!is.null(more_args[["n_threads"]])) { n_cores <- more_args[["n_threads"]] }
+    if(!is.null(more_args[["n_threads"]])) {
+        n_cores <- more_args[["n_threads"]]
+        message("n_threads argument is deprecated and will be removed in a future update.",
+                "Please use n_cores instead.")
+    }
 
     # check cell covariates
     assertthat::assert_that(assertthat::has_name(data_list[["covariate"]],
@@ -130,8 +136,7 @@ fitMarginalPop <- function(data_list,
 
     # check eQTL geno
     if(has_eqtl) {
-        eqtl_colnames <- lapply(data_list[["eqtl_geno_list"]], function(x) colnames(x)) %>%
-            Reduce(intersect, .)
+        eqtl_colnames <- Reduce(intersect, lapply(data_list[["eqtl_geno_list"]], colnames))
 
         stopifnot("loc_colname, snp_colname, or celltype_colname is missing in eqtl_geno_list. Please check input!" =
                       checkVectorContain(c(loc_colname, snp_colname, celltype_colname), eqtl_colnames))
@@ -149,10 +154,16 @@ fitMarginalPop <- function(data_list,
 
     if (parallelization == "biocparallel") {
         paraFunc <- BiocParallel::bplapply
-        if (.Platform$OS.type == "unix") {
-            BPPARAM <- BiocParallel::MulticoreParam(workers = n_cores)
-        } else if (.Platform$OS.type == "windows") {
-            BPPARAM <- BiocParallel::SnowParam(workers = n_cores)
+
+        if(is.null(BPPARAM)) {
+            if(.Platform$OS.type == "windows") {
+                BPPARAM <- BiocParallel::SnowParam()
+            } else {  # for unix (macOS or Linux-like)
+                BPPARAM <- BiocParallel::MulticoreParam()
+            }
+        } else if(!methods::is(BPPARAM, "BiocParallelParam")) {
+            stop("BPPARAM must be a BiocParallelParam class object ",
+                 "when parallelization = 'biocparallel'.")
         }
     } else if (parallelization == "future.apply"){
         paraFunc <- future.apply::future_lapply
@@ -179,6 +190,7 @@ fitMarginalPop <- function(data_list,
     }
 
     if (parallelization == "biocparallel") {
+        BPPARAM$workers <- n_cores
         marginal_list <- paraFunc(
             X = sce_features,
             FUN = fitFunc,
@@ -188,7 +200,7 @@ fitMarginalPop <- function(data_list,
 
         old_opt <- options("future.globals.maxSize")
         on.exit(options(old_opt), add = TRUE)
-        options(future.globals.maxSize = data_maxsize * 1000 * 1024^2)  # set max size for data_list
+        options(future.globals.maxSize = data_maxsize * 1024^3)  # set max size for data_list
 
         old_plan <- future::plan()
         on.exit(future::plan(old_plan), add = TRUE)
@@ -222,13 +234,13 @@ fitMarginalPop <- function(data_list,
 }
 
 
-#' Fit a Marginal Model
+#' Fit a marginal model
 #'
 #' Fits a specified parametric model for a feature using a response variable, and
 #'     eQTL genotype and cell covariates as explanatory variables.
 #'
 #' @inheritParams fitMarginalPop
-#' @param feature_name a string scalar of a feature's name (ie. gene id).
+#' @param feature_name a string scalar of a feature's name (e.g., gene id).
 #' @param response_vec a vector of values for the response variable.
 #' @param cellcov_df a cell-by-covariates dataframe containing the covariates
 #'     (explanatory variables) for all cells.
@@ -240,7 +252,6 @@ fitMarginalPop <- function(data_list,
 #'
 #' @return a list containing the fitted model object, elapsed time, SNP ids of covariates,
 #'     and removed cells (NOT currently implemented.)
-#' @export
 #'
 #' @examples
 #' NULL
@@ -302,40 +313,20 @@ fitModel <- function(feature_name,
                                       force_formula = force_formula)
 
     # fit marginal
+    model_attr <- NULL
     start_time <- Sys.time()
 
-    glmmTMB.fit <- tryCatch({
+    glmmTMB_fit <- tryCatch({
         # code from https://stackoverflow.com/questions/68084740/r-trycatch-but-retain-the-expression-result-in-the-case-of-a-warning
         expr = {
             withCallingHandlers(
                 expr = {
 
-                    if(model_family == "nb") {  # GLMM NB
-                        model <- glmmTMB::glmmTMB(formula = model_formula,
-                                                  data = res_list[["dmat_df"]],
-                                                  family = glmmTMB::nbinom2,
-                                                  ziformula = ~0)
-                    } else if(model_family == "poisson") {  # GLMM Poisson
-                        model <- glmmTMB::glmmTMB(formula = model_formula,
-                                                  data = res_list[["dmat_df"]],
-                                                  family = stats::poisson,
-                                                  ziformula = ~0)
-                    } else if(model_family == "gaussian") {  # LMM
-                        model <- glmmTMB::glmmTMB(formula = model_formula,
-                                                  data = res_list[["dmat_df"]],
-                                                  family = stats::gaussian,
-                                                  ziformula = ~0)
-                    } else if(model_family == "binomial") {
-                        model <- glmmTMB::glmmTMB(formula = model_formula,
-                                                  data = res_list[["dmat_df"]],
-                                                  family = stats::binomial,
-                                                  ziformula = ~0)
-                    } else {
-                        stop("The model_family option is not valid.\n
-                             Must be one of 'nb', 'poisson', 'gaussian', or 'binomial'.")
-                    }
-
-                    # Note: use ziformula = ~1 for zero-inflation
+                    model_spec <- getModelFitSpec(model_family)
+                    model <- glmmTMB::glmmTMB(formula = model_formula,
+                                              data = res_list[["dmat_df"]],
+                                              family = model_spec[["family"]],
+                                              ziformula = model_spec[["ziformula"]])
 
                     # model[["frame"]] <- c()  # remove training dataframe
                     model_attr <- list("class" = attr(model[["frame"]], "class"),
@@ -354,7 +345,6 @@ fitModel <- function(feature_name,
 
                     # parent <- parent.env(environment())
                     # parent$diag <- w
-
                 }
             )
         }
@@ -373,7 +363,7 @@ fitModel <- function(feature_name,
     rm(res_list, cellcov_df, response_vec)
     gc()
 
-    return(list("fit" = glmmTMB.fit,
+    return(list("fit" = glmmTMB_fit,
                 "time" = elap_time,
                 "snp_cov" = snp_cov,  # snp covariates used in model fitting
                 "model_attr" = model_attr,
@@ -404,7 +394,6 @@ fitModel <- function(feature_name,
 #'      (both cell covariates and eQTL genotype covariates) for a given feature.}
 #'      \item{\code{snp_cov}}{a string scalar or vector of SNP ids in the design matrix.}
 #' }
-#' @export
 #'
 #' @examples
 #' NULL
@@ -461,18 +450,14 @@ constructDesignMatrix <- function(response_vec,
     }
 
     # construct design matrix df for marginal fitting
-    # dmat_df <- data.frame("response" = response_vec) %>%
-    #     dplyr::bind_cols(., cellcov_df) %>%
     dmat_df <- cellcov_df %>%  # keeps row names
         { if(!is.null(eqtlgeno_df)) dplyr::left_join(., geno_df, by = indiv_colname) else . } %>%  # check eqtlgeno
         dplyr::mutate(dplyr::across(tidyselect::where(is.character), as.factor))
-    # dplyr::mutate(!!rlang::sym(indiv_colname) := as.factor(!!rlang::sym(indiv_colname)))  # old code
-
 
     # add response variable to design matrix
     if(!is.null(response_vec)) {
-        dmat_df <- dmat_df %>%
-            dplyr::bind_cols(data.frame("response" = response_vec), .)
+        dmat_df <- dplyr::bind_cols(data.frame("response" = response_vec),
+                                    dmat_df)
     }
 
 
@@ -498,7 +483,6 @@ constructDesignMatrix <- function(response_vec,
 #' @param snp_cov a string scalar or vector that specifies the SNP covariates used in the model.
 #'
 #' @return a formula object
-#' @export
 #'
 #' @examples
 #' NULL
@@ -539,3 +523,19 @@ constructFormula <- function(model_formula,
     return(model_formula)
 }
 
+
+# helper function to specify parametric family used in a glmmTMB fitting
+getModelFitSpec <- function(model_family) {
+    switch(
+        model_family,
+        "nb" = list(family = glmmTMB::nbinom2, ziformula = ~0),
+        "poisson" = list(family = stats::poisson, ziformula = ~0),
+        "gaussian" = list(family = stats::gaussian, ziformula = ~0),
+        "binomial" = list(family = stats::binomial, ziformula = ~0),
+        "zinb" = list(family = glmmTMB::nbinom2, ziformula = ~1),
+        "zip" = list(family = stats::poisson, ziformula = ~1),
+        "lognormal" = list(family = stats::gaussian(link = "log"), ziformula = ~0),
+        stop("The model_family option is not valid.\n
+             Must be one of 'nb', 'poisson', 'gaussian', 'binomial', 'zinb', 'zip', or 'lognormal'.")
+    )
+}

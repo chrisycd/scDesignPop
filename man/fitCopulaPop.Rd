@@ -6,7 +6,7 @@
 \usage{
 fitCopulaPop(
   sce,
-  assay_use,
+  assay_use = "counts",
   input_data,
   marginal_list,
   family_use,
@@ -17,7 +17,7 @@ fitCopulaPop(
   family_set = c("gaussian", "indep"),
   important_feature = "all",
   n_cores = 2L,
-  parallelization = c("pbmcapply", "future.apply", "parallel", "biocparallel"),
+  parallelization = c("parallel", "biocparallel", "pbmcapply", "future.apply"),
   BPPARAM = NULL,
   future.seed = FALSE,
   data_maxsize = 1,
@@ -34,7 +34,7 @@ The default is "counts".}
 \code{\link{constructDataPop}}. It must have a corr_group variable.}
 
 \item{marginal_list}{a list of named features, each with the fitted object
-and other variables as output from \code{\link{fitMarginalPop}}.}
+and other variables as output from \code{\link[=fitMarginalPop]{fitMarginalPop()}}.}
 
 \item{family_use}{a string scalar to specify model fitting used.}
 
@@ -54,7 +54,8 @@ of theoretical quantiles for fitting copula. The default is FALSE.
 \item{family_set}{a string or a string vector of the bivariate copula families.
 Default is c("gaussian", "indep").}
 
-\item{important_feature}{a string vector of genes.}
+\item{important_feature}{a string vector of genes. The default is "all", which
+means all features will be used for gene-gene correlation estimation.}
 
 \item{n_cores}{positive integer value (greater or equal to 1) to specify the
 number of CPU cores used in parallelization. The default is 2.}
@@ -64,7 +65,7 @@ used during copula fitting. Must be one of "parallel", "future.apply",
 "biocparallel", or "pbmcapply". The default value is "parallel". See details.}
 
 \item{BPPARAM}{a BiocParallelParam class object (from \code{BiocParallel} R package)
-that must be specified when using \code{parallelization = "biocparallel"}. Either
+that may be specified when using \code{parallelization = "biocparallel"}. Either
 \code{BiocParallel::SnowParam()} or \code{BiocParallel::MulticoreParam()}
 can be used to initialize, depending on the operating system. BPPARAM is
 not used in other parallelization options. The default is NULL.}
@@ -100,9 +101,9 @@ This is the main function for fitting a copula.
 \details{
 \subsection{Parallelization options}{
 
-If "parallel" is used then \code{mcmapply} is called from the \code{parallel} package; if
-"biocparallel" is used, then \code{bpmapply} is called from the \code{BiocParallel} package; if
-"future.apply" is used, then \code{future_mapply} is called from the \code{future.apply} package;
+If "parallel" is used then \code{mcmapply} is called from the \code{parallel} package;
+if "biocparallel" is used, then \code{bpmapply} is called from the \code{BiocParallel} package;
+if "future.apply" is used, then \code{future_mapply} is called from the \code{future.apply} package;
 if "pbmcapply" is used, then \code{pbmcmapply} is called from the \code{pbmcapply} package.
 }
 }
