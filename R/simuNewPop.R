@@ -46,8 +46,9 @@
 #' @param parallelization a string scalar specifying the parallelization backend
 #'     used when simulating data. Must be one of "parallel", "future.apply",
 #'     "biocparallel", or "pbmcapply". The default value is "parallel". See details.
-#' @param BPPARAM a BiocParallelParam class object (from \code{BiocParallel} R package)
-#'     that must be specified when using \code{parallelization = "biocparallel"}. Either
+#' @param BPPARAM a [BiocParallel::BiocParallelParam()] class object
+#'     (from \code{BiocParallel} R package) that may be specified when using
+#'     \code{parallelization = "biocparallel"}. Either
 #'     \code{BiocParallel::SnowParam()} or \code{BiocParallel::MulticoreParam()}
 #'     can be used to initialize, depending on the operating system. BPPARAM is
 #'     not used in other parallelization options. The default is NULL.
@@ -87,8 +88,8 @@ simuNewPop <- function(sce,
                        input_data,
                        new_covariate,
                        important_feature = "all",
-                       parallelization = c("pbmcapply", "future.apply",
-                                           "parallel", "biocparallel"),
+                       parallelization = c("parallel", "biocparallel",
+                                           "pbmcapply", "future.apply"),
                        BPPARAM = NULL,
                        future.seed = FALSE,
                        data_maxsize = 1,
@@ -347,10 +348,16 @@ simuNewPop <- function(sce,
 
     if(parallelization == "biocparallel"){
         paraFunc <- BiocParallel::bpmapply
-        if (.Platform$OS.type == "unix") {
-            BPPARAM <- BiocParallel::MulticoreParam(workers = n_cores)
-        } else if (.Platform$OS.type == "windows") {
-            BPPARAM <- BiocParallel::SnowParam(workers = n_cores)
+
+        if(is.null(BPPARAM)) {
+            if(.Platform$OS.type == "windows") {
+                BPPARAM <- BiocParallel::SnowParam()
+            } else {  # for unix (macOS or Linux-like)
+                BPPARAM <- BiocParallel::MulticoreParam()
+            }
+        } else if(!methods::is(BPPARAM, "BiocParallelParam")) {
+            stop("BPPARAM must be a BiocParallelParam class object ",
+                 "when parallelization = 'biocparallel'.")
         }
     } else if (parallelization == "future.apply"){
         paraFunc <- future.apply::future_mapply
@@ -367,7 +374,7 @@ simuNewPop <- function(sce,
     }
 
     if (parallelization == "biocparallel") {
-        # BPPARAM$workers <- n_cores  # old code
+        BPPARAM$workers <- n_cores
         mat <-  paraFunc(mat_function,
                          x = seq_len(dim(sce)[1])[qc_gene_idx],
                          y = family_use,
@@ -377,7 +384,7 @@ simuNewPop <- function(sce,
 
         old_opt <- options("future.globals.maxSize")
         on.exit(options(old_opt), add = TRUE)
-        options(future.globals.maxSize = data_maxsize * 1000 * 1024^2)
+        options(future.globals.maxSize = data_maxsize * 1024^3)
 
         old_plan <- future::plan()
         on.exit(future::plan(old_plan), add = TRUE)

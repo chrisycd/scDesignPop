@@ -6,7 +6,7 @@
 \usage{
 fitCopulaPop(
   sce,
-  assay_use,
+  assay_use = "counts",
   input_data,
   marginal_list,
   family_use,
@@ -17,7 +17,7 @@ fitCopulaPop(
   family_set = c("gaussian", "indep"),
   important_feature = "all",
   n_cores = 2L,
-  parallelization = c("pbmcapply", "future.apply", "parallel", "biocparallel"),
+  parallelization = c("parallel", "biocparallel", "pbmcapply", "future.apply"),
   BPPARAM = NULL,
   future.seed = FALSE,
   data_maxsize = 1,
@@ -65,7 +65,7 @@ used during copula fitting. Must be one of "parallel", "future.apply",
 "biocparallel", or "pbmcapply". The default value is "parallel". See details.}
 
 \item{BPPARAM}{a BiocParallelParam class object (from \code{BiocParallel} R package)
-that must be specified when using \code{parallelization = "biocparallel"}. Either
+that may be specified when using \code{parallelization = "biocparallel"}. Either
 \code{BiocParallel::SnowParam()} or \code{BiocParallel::MulticoreParam()}
 can be used to initialize, depending on the operating system. BPPARAM is
 not used in other parallelization options. The default is NULL.}

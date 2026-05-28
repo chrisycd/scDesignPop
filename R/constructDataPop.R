@@ -20,7 +20,7 @@
 #'     time_colname, copula will be fitted per time quantile.
 #' @param n_quantiles an integer value used for how many time quantiles of continuous
 #'     cell states will be assigned for copula fitting. The default is 10.
-#' @param slot_name a string scalar specifying the slot to use in input \code{sce}.
+#' @param assay_use a string scalar specifying the slot to use in input \code{sce}.
 #'     The default is "counts".
 #' @param snp_mode a string scalar specifying the type of SNP mode used in the marginal
 #'     models. Options are either "single" for single-SNP mode, or "multi" for
@@ -72,7 +72,7 @@ constructDataPop <- function(sce,
                              sampid_vec = NULL,
                              copula_variable = celltype_colname,
                              n_quantiles = 10,
-                             slot_name = "counts",
+                             assay_use = "counts",
                              snp_mode = c("single", "multi"),
                              time_colname = NULL,
                              celltype_colname = "cell_type",
@@ -87,7 +87,16 @@ constructDataPop <- function(sce,
     more_args <- list(...)
 
     # backward compat.
-    if(!is.null(more_args[["snp_model"]])) { snp_mode <- more_args[["snp_model"]] }
+    if(!is.null(more_args[["snp_model"]])) {
+        snp_mode <- more_args[["snp_model"]]
+        message("snp_model argument is deprecated and will be removed in a future update.",
+                "Please use snp_mode instead.")
+    }
+    if(!is.null(more_args[["slot_name"]])) {
+        assay_use <- more_args[["slot_name"]]
+        message("slot_name argument is deprecated and will be removed in a future update.",
+                "Please use assay_use instead.")
+    }
 
     snp_mode <- match.arg(snp_mode)
 
@@ -253,7 +262,7 @@ constructDataPop <- function(sce,
     }
 
     sce_indivs <- extractFromSCE(sce,
-                                 slot_name = slot_name,
+                                 slot_name = assay_use,
                                  indiv_colname = indiv_colname,
                                  sc_indiv = TRUE)[["sc_indiv"]]
 
@@ -351,7 +360,7 @@ constructDataPop <- function(sce,
 
     # create data_list
     count_mat <- extractFromSCE(sce,
-                                slot_name = slot_name,
+                                slot_name = assay_use,
                                 indiv_colname = indiv_colname,
                                 expr_mat = TRUE)[["expr_mat"]]
     count_mat <- t(as.matrix(count_mat)) # %>%
@@ -359,7 +368,7 @@ constructDataPop <- function(sce,
 
 
     covariate_df <- extractFromSCE(sce,
-                                   slot_name = slot_name,
+                                   slot_name = assay_use,
                                    indiv_colname = indiv_colname,
                                    sc_cov  = TRUE)[["sc_cov"]]
 

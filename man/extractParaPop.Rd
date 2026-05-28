@@ -15,7 +15,7 @@ extractParaPop(
   indiv_colname = "indiv",
   snp_colname = "snp_id",
   loc_colname = "POS",
-  parallelization = c("pbmcapply", "future.apply", "parallel", "biocparallel"),
+  parallelization = c("parallel", "biocparallel", "pbmcapply", "future.apply"),
   BPPARAM = NULL,
   future.seed = FALSE,
   data_maxsize = 1,
@@ -58,7 +58,7 @@ used when extracting parameters. Must be one of "parallel", "future.apply",
 "biocparallel", or "pbmcapply". The default value is "parallel". See details.}
 
 \item{BPPARAM}{a BiocParallelParam class object (from \code{BiocParallel} R package)
-that must be specified when using \code{parallelization = "biocparallel"}. Either
+that may be specified when using \code{parallelization = "biocparallel"}. Either
 \code{BiocParallel::SnowParam()} or \code{BiocParallel::MulticoreParam()}
 can be used to initialize, depending on the operating system. BPPARAM is
 not used in other parallelization options. The default is NULL.}

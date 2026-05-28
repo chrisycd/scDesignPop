@@ -9,7 +9,7 @@ fitMarginalPop(
   mean_formula,
   model_family = "nb",
   interact_colnames = NULL,
-  parallelization = c("pbmcapply", "future.apply", "parallel", "biocparallel"),
+  parallelization = c("parallel", "biocparallel", "pbmcapply", "future.apply"),
   n_cores = 2L,
   loc_colname = "POS",
   snp_colname = "snp_id",
@@ -39,7 +39,7 @@ have first-order interaction with SNP genotypes.}
 
 \item{parallelization}{a string scalar specifying the parallelization backend
 used during marginal fitting. Must be one of either "parallel", "future.apply",
-"biocparallel", or "pbmcapply". The default value is "pbmcapply". See details.}
+"biocparallel", or "pbmcapply". The default value is "parallel". See details.}
 
 \item{n_cores}{positive integer value (greater or equal to 1) to specify the
 number of CPU cores used in parallelization. The default is 2.}
@@ -69,7 +69,7 @@ main effects in the model would be permitted. Results in error if
 If \code{keep_cellnames = TRUE}, the memory will be larger. The default is FALSE.}
 
 \item{BPPARAM}{a \code{\link[BiocParallel:BiocParallelParam-class]{BiocParallel::BiocParallelParam()}} class object
-(from \code{BiocParallel} R package) that must be specified when using
+(from \code{BiocParallel} R package) that may be specified when using
 \code{parallelization = "biocparallel"}. Either
 \code{BiocParallel::SnowParam()} or \code{BiocParallel::MulticoreParam()}
 can be used to initialize, depending on the operating system. BPPARAM is

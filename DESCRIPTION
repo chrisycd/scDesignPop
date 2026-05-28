@@ -38,6 +38,7 @@ Imports:
     rlang,
     rvinecopulib,
     SingleCellExperiment,
+    stats,
     stringr,
     SummarizedExperiment,
     tibble,

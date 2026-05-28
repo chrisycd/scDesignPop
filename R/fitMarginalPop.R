@@ -17,7 +17,7 @@
 #'     have first-order interaction with SNP genotypes.
 #' @param parallelization a string scalar specifying the parallelization backend
 #'     used during marginal fitting. Must be one of either "parallel", "future.apply",
-#'     "biocparallel", or "pbmcapply". The default value is "pbmcapply". See details.
+#'     "biocparallel", or "pbmcapply". The default value is "parallel". See details.
 #' @param n_cores positive integer value (greater or equal to 1) to specify the
 #'     number of CPU cores used in parallelization. The default is 2.
 #' @param loc_colname a string scalar for column name of SNP position variable.
@@ -37,7 +37,7 @@
 #' @param keep_cellnames a logical scalar for whether to keep cell barcode names.
 #'     If \code{keep_cellnames = TRUE}, the memory will be larger. The default is FALSE.
 #' @param BPPARAM a [BiocParallel::BiocParallelParam()] class object
-#'     (from \code{BiocParallel} R package) that must be specified when using
+#'     (from \code{BiocParallel} R package) that may be specified when using
 #'     \code{parallelization = "biocparallel"}. Either
 #'     \code{BiocParallel::SnowParam()} or \code{BiocParallel::MulticoreParam()}
 #'     can be used to initialize, depending on the operating system. BPPARAM is
@@ -71,8 +71,8 @@ fitMarginalPop <- function(data_list,
                            mean_formula,
                            model_family = "nb",
                            interact_colnames = NULL,
-                           parallelization = c("pbmcapply", "future.apply",
-                                               "parallel", "biocparallel"),
+                           parallelization = c("parallel", "biocparallel",
+                                               "pbmcapply", "future.apply"),
                            n_cores = 2L,
                            loc_colname = "POS",
                            snp_colname = "snp_id",
@@ -91,7 +91,11 @@ fitMarginalPop <- function(data_list,
     more_args <- list(...)
 
     # backward compat.
-    if(!is.null(more_args[["n_threads"]])) { n_cores <- more_args[["n_threads"]] }
+    if(!is.null(more_args[["n_threads"]])) {
+        n_cores <- more_args[["n_threads"]]
+        message("n_threads argument is deprecated and will be removed in a future update.",
+                "Please use n_cores instead.")
+    }
 
     # check cell covariates
     assertthat::assert_that(assertthat::has_name(data_list[["covariate"]],
@@ -150,10 +154,16 @@ fitMarginalPop <- function(data_list,
 
     if (parallelization == "biocparallel") {
         paraFunc <- BiocParallel::bplapply
-        if (.Platform$OS.type == "unix") {
-            BPPARAM <- BiocParallel::MulticoreParam(workers = n_cores)
-        } else if (.Platform$OS.type == "windows") {
-            BPPARAM <- BiocParallel::SnowParam(workers = n_cores)
+
+        if(is.null(BPPARAM)) {
+            if(.Platform$OS.type == "windows") {
+                BPPARAM <- BiocParallel::SnowParam()
+            } else {  # for unix (macOS or Linux-like)
+                BPPARAM <- BiocParallel::MulticoreParam()
+            }
+        } else if(!methods::is(BPPARAM, "BiocParallelParam")) {
+            stop("BPPARAM must be a BiocParallelParam class object ",
+                 "when parallelization = 'biocparallel'.")
         }
     } else if (parallelization == "future.apply"){
         paraFunc <- future.apply::future_lapply
@@ -180,6 +190,7 @@ fitMarginalPop <- function(data_list,
     }
 
     if (parallelization == "biocparallel") {
+        BPPARAM$workers <- n_cores
         marginal_list <- paraFunc(
             X = sce_features,
             FUN = fitFunc,
