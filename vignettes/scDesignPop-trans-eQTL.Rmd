@@ -188,12 +188,12 @@ simu_sce
 
 Next, we create pseudobulk data by normalizing the SCE object in the data using `log1p` and then aggregate using `mean`.  We specify the gene at the trans-eQTL loci as well using the `createPbulkExprGeno` function. Finally, we visualize the pseudobulk expression for the gene at this loci.
 
-```{r,fig.height=3,fig.width=10}
+```{r,fig.height=3,fig.width=6}
 res_list <- createPbulkExprGeno(sce_list = list("Reference" = example_sce,
                                                 "Simulated" = simu_sce),
                                 eqtlgeno = example_eqtlgeno_trans,
                                 feature_sel = "ENSG00000006075",
-                                celltype_sel = "monoc",
+                                celltype_sel = "cd4nc",
                                 eqtl_snp = "10:94450233",
                                 normalize_type = "log1p",
                                 aggregate_type = "mean",

@@ -30,6 +30,6 @@ No eQTL effect size results are included. Genotypes are all permuted.
 \examples{
 data("example_eqtlgeno_Bcell")
 example_eqtlgeno_Bcell
-dplyr::count(example_eqtlgeno_Bcell, gene_name)
+dplyr::count(example_eqtlgeno_Bcell, gene_id)
 }
 \keyword{datasets}

@@ -113,14 +113,14 @@ RNGkind("Mersenne-Twister")  # reset
 
 ### Step 4. modify cell-typse-specific eQTL effect
 
-To define a cell-type-specific eQTL gene (eGene), we modify modify the fitted parameters using the `modifyMarginalModels` function. Here, we increase the cell-type-specific eQTL effect size for `ENSG00000002549` gene by a $\log2$-fold-change relative to the fitted value using `eqtl_log2fc = 3` in `mononc` cell type.
+To define a cell-type-specific eQTL gene (eGene), we modify modify the fitted parameters using the `modifyMarginalModels` function. Here, we increase the cell-type-specific eQTL effect size for `ENSG00000169385` gene by a $\log2$-fold-change relative to the fitted value using `eqtl_log2fc = 2` in `monoc` cell type.
 
 ```{r}
 marginal_mod <- modifyMarginalModels(
     marginal_list = marginal_list,
     eqtlgeno_list = data_list[["eqtl_geno_list"]],
-    features = "ENSG00000002549",
-    celltype = "mononc",
+    features = "ENSG00000169385",
+    celltype = "monoc",
     eqtl_log2fc = 2,
     mod_scale = "link"
     )
@@ -135,7 +135,7 @@ para_new <- extractParaPop(
     sce = example_sce,
     assay_use = "counts",
     marginal_list = marginal_mod[["marginal_list"]],
-    n_cores = 2L,
+    n_cores = 8L,
     family_use = "nb",
     new_covariate = data_list[["new_covariate"]],
     new_eqtl_geno_list = data_list[["eqtl_geno_list"]],
@@ -190,14 +190,14 @@ sce_list <- list("Reference" = example_sce,
 
 Next, we normalize each SCE object in the data using `log1p` and then aggregate using `mean`. This can be done in one step using the `createPbulkExprGeno` function. 
 
-We also specify the all cells (denoted as `"allct"`), and the cell type that we wish to visualize with `c("allct", "mononc")`. The SNP loci specified correspond to the cell types in the same order.
+We also specify the all cells (denoted as `"allct"`), and the cell type that we wish to visualize with `c("allct", "monoc")`. The SNP loci specified correspond to the cell types in the same order.
 
 ```{r}
 res_list <- createPbulkExprGeno(sce_list = sce_list,
                                 eqtlgeno = example_eqtlgeno,
-                                feature_sel = "ENSG00000185201",
-                                celltype_sel = c("allct", "mononc"),
-                                eqtl_snp = c("11:320836", "11:293188"),
+                                feature_sel = "ENSG00000169385",
+                                celltype_sel = c("allct", "monoc"),
+                                eqtl_snp = c("14:21359808", "14:21359808"),
                                 normalize_type = "log1p",
                                 aggregate_type = "mean",
                                 slot_name = "logcounts",
@@ -224,7 +224,7 @@ Alternatively, users may customize the plot using additional `ggplot2` commands 
 ```{r, fig.height= 6, fig.width=6}
 res_list[["p_pbulk"]] +
     theme_classic() +
-    labs(title = "ENSG00000002549",
+    labs(title = "ENSG00000169385",
                   y = "Normalized expression",
                   x = "Genotype") +
     theme(

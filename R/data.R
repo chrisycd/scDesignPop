@@ -152,7 +152,7 @@
 #' @examples
 #' data("example_eqtlgeno_Bcell")
 #' example_eqtlgeno_Bcell
-#' dplyr::count(example_eqtlgeno_Bcell, gene_name)
+#' dplyr::count(example_eqtlgeno_Bcell, gene_id)
 "example_eqtlgeno_Bcell"
 
 #' Genotype principal components for training individuals

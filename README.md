@@ -16,9 +16,10 @@ scDesignPop is a simulator for population-scale single-cell RNA-sequencing (scRN
 
 # Table of contents
 1. [Installation](#installation)
-2. [Tutorials](#tutorials)
-3. [Contact](#contact)
-4. [Related Manuscripts](#related-manuscripts)
+2. [Quick-start](#quickstart)
+3. [Tutorials](#tutorials)
+4. [Contact](#contact)
+5. [Related Manuscripts](#related-manuscripts)
 
 ## Installation<a name="installation"></a>
 
@@ -40,15 +41,19 @@ if(!require("remotes")){
 remotes::install_github("chrisycd/scDesignPop")
 ```
 
+## Quick-start<a name="quickstart"></a>
+
+Here is the quick start to run scDesignPop:
+
+-   [Quick start](https://chrisycd.github.io/scDesignPop/docs/articles/scDesignPop.html)
+
 ## Tutorials<a name="tutorials"></a>
 
 For tutorials, please check the [website](https://chrisycd.github.io/scDesignPop/docs/index.html). The tutorials will demonstrate the applications of **scDesignPop** as follows:
 
--   [Model population-scale scRNA-seq data](https://chrisycd.github.io/scDesignPop/docs/articles/scDesignPop.html)
+-   [Model batch effect in population-scale scRNA-seq data](https://chrisycd.github.io/scDesignPop/docs/articles/scDesignPop-batch-effect.html)
 
--   [Modeling batch effect in population-scale scRNA-seq data](https://chrisycd.github.io/scDesignPop/docs/articles/scDesignPop-batch-effect.html)
-
--   [Modeling trans-eQTL effect using public data](https://chrisycd.github.io/scDesignPop/docs/articles/scDesignPop-trans-eQTL.html)
+-   [Model trans-eQTL effect using public data](https://chrisycd.github.io/scDesignPop/docs/articles/scDesignPop-trans-eQTL.html)
 
 -   [Model linear dynamic eQTL effects in continuous cell states](https://chrisycd.github.io/scDesignPop/docs/articles/scDesignPop-dynamic-eQTL.html)
 
@@ -62,6 +67,8 @@ For tutorials, please check the [website](https://chrisycd.github.io/scDesignPop
 
 -   [Power analysis based on user specified eQTL effect sizes](https://chrisycd.github.io/scDesignPop/docs/articles/scDesignPop-power-analysis-ES-specification.html)
 
+-   [Parallel computing and reproducibility in scDesignPop](https://chrisycd.github.io/scDesignPop/docs/articles/scDesignPop-parallelization-reproducibility.html)
+
 ## Contact<a name="contact"></a>
 
 Any questions or advice on `scDesignPop` are welcomed! Please report it on [issues](https://github.com/chrisycd/scDesignPop/issues), or contact Chris Dong ([cycd\@g.ucla.edu](mailto:cycd@g.ucla.edu){.email}) or Yihui Cen ([yihuicen\@g.ucla.edu](mailto:yihuicen@g.ucla.edu){.email}).
@@ -69,8 +76,8 @@ Any questions or advice on `scDesignPop` are welcomed! Please report it on [issu
 
 ## Related Manuscripts<a name="related-manuscripts"></a>
 
--   The original **scDesignPop** paper (TBD. Coming soon...)
-
+-   The **scDesignPop** preprint: 
+    -   **scDesignPop**: [Dong, C., Cen, Y., Song, D. *et al.* scDesignPop generates realistic population-scale single-cell RNA-seq for power analysis, benchmarking, and privacy protection. *BioRxiv* (2026).](https://doi.org/10.64898/2026.02.23.707578)
 -   The simulator for general single-cell counts: **scDesign3**
     -   **scDesign3**: [Song, D., Wang, Q., Yan, G. *et al.* scDesign3 generates realistic in silico data for multimodal single-cell and spatial omics. *Nat Biotechnol* **42**, 247–252 (2024).](https://www.nature.com/articles/s41587-023-01772-1)
 -   The predecessors of **scDesign3**

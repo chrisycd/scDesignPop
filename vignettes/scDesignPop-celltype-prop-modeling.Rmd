@@ -64,7 +64,7 @@ head(example_genopc_new)
 
 ## Celltype proportion modeling
 
-We model the cell type proportions with a Multinomial model using genotype PCs as covariates. We also model the total cell number per individuals with a log-normal distribution. Here, `indiv_colname` is used to specify the shared column name for individual ids in both the `colData(example_sce)` and `genopc_train`. We use `celltype_colname` to specify the column name for the cell states or cell types in `colData(example_sce)`.
+We model the cell type proportions with a Multinomial model using genotype PCs as covariates. We also model the total cell number per individuals with a log-normal distribution. Here, `indiv_colname` is used to specify the shared column name for individual ids in both the `colData(example_sce)` and `genopc_train`. We use `celltype_colname` to specify the column name for the cell states or cell types in `colData(example_sce)`. Here, we input `othercov_new` to specify individual ids of the simulated test data.
 
 ```{r}
 set.seed(123)
