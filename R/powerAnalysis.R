@@ -325,7 +325,8 @@ simulatePADesignMatrix <- function(fit,
     # use the following line to generate mean estimates without random effect
     colnames(df_news)[colnames(df_news)=="type"] <- celltype_colname
     response_new <- stats::predict(fit,type = "response",newdata=df_news,
-                                   allow.new.levels = TRUE)
+                                   allow.new.levels = TRUE,
+                                   re.form = ~0)
     # manually add random effect
     # simulate
     rand_sd <- sqrt(as.numeric(summary(fit)$varcor$cond[indiv_colname]))
@@ -371,13 +372,14 @@ simulatePADesignMatrix <- function(fit,
 #' @param nCellPerPool a vector of numeric values showing how many cells are sequenced in one pool.
 #' @param alpha the p value threshold for rejecting the H0 hypothesis.
 #' @param nsims number of simulations for calculating the power. This parameter will affect the resolution of the power value.
-#' @param ncores a positive integer value (greater or equal to 1) to specify the
+#' @param n_cores a positive integer value (greater or equal to 1) to specify the
 #'     number of CPU cores used in parallelization. The default is 2.
 #' @param parallelization a string scalar specifying the parallelization backend
 #'     used when simulating data. Must be one of "parallel", "future.apply",
 #'     "biocparallel", or "pbmcapply". The default value is "pbmcapply". See details.
-#' @param BPPARAM a BiocParallelParam class object (from \code{BiocParallel} R package)
-#'     that must be specified when using \code{parallelization = "biocparallel"}. Either
+#' @param BPPARAM a [BiocParallel::BiocParallelParam()] class object
+#'     (from \code{BiocParallel} R package) that may be specified when using
+#'     \code{parallelization = "biocparallel"}. Either
 #'     \code{BiocParallel::SnowParam()} or \code{BiocParallel::MulticoreParam()}
 #'     can be used to initialize, depending on the operating system. BPPARAM is
 #'     not used in other parallelization options. The default is NULL.
@@ -389,6 +391,7 @@ simulatePADesignMatrix <- function(fit,
 #' @param data_maxsize a positive numeric value used to set max marginal_list size
 #'     in GiB increments. Used only when \code{parallelization = "future.apply"}.
 #'     The default is 1.
+#' @param ... additional arguments passed to internal functions.
 #'
 #' @return a list of named features, each containing a list with the following items:
 #' \describe{
@@ -404,28 +407,37 @@ simulatePADesignMatrix <- function(fit,
 powerAnalysis <- function(marginal_list,
                           marginal_model = NULL,
                           refit_formula = NULL,
-                          geneid = NULL,
-                          snpid = NULL,
+                          geneid,
+                          snpid,
                           celltype_colname = "cell_type",
-                          celltype_vector = NULL,
+                          celltype_vector,
                           celltype_specific_ES_vector = NULL,
                           indiv_colname = "indiv",
-                          method = c("nb","poisson","gaussian","pseudoBulkLinear"),
-                          nindivs = NULL,
-                          ncells = NULL,
+                          method = c("nb", "poisson", "gaussian", "pseudoBulkLinear"),
+                          nindivs,
+                          ncells,
                           nPool = NULL,
                           nIndivPerPool = NULL,
                           nCellPerPool = NULL,
                           alpha = 0.05,
                           nsims = 100,
-                          ncores = 2L,
-                          parallelization = c("pbmcapply", "future.apply",
-                                              "parallel", "biocparallel"),
+                          n_cores = 2L,
+                          parallelization = c("parallel", "biocparallel",
+                                              "pbmcapply", "future.apply"),
                           BPPARAM = NULL,
                           future.seed = FALSE,
-                          data_maxsize = 1) {
+                          data_maxsize = 1,
+                          ...) {
 
   parallelization <- match.arg(parallelization)
+  more_args <- list(...)
+
+  # backward compat.
+  if(!is.null(more_args[["ncores"]])) {
+    n_cores <- more_args[["ncores"]]
+    message("ncores argument is deprecated and will be removed in a future update.",
+            "Please use n_cores instead.")
+  }
 
   # checks
   stopifnot("marginal_model is not available. Please check input!" =
@@ -449,8 +461,8 @@ powerAnalysis <- function(marginal_list,
                 (alpha >=0 && alpha <=1))
   stopifnot("nsims input is not a integer. Please check input!" =
                 (abs(nsims - round(nsims)) < .Machine$double.eps^0.5))
-  stopifnot("ncores input is not a integer. Please check input!" =
-                (abs(ncores - round(ncores)) < .Machine$double.eps^0.5))
+  stopifnot("n_cores input is not a integer. Please check input!" =
+                (abs(n_cores - round(n_cores)) < .Machine$double.eps^0.5))
 
   # # set seed
   # set.seed(111)
@@ -626,10 +638,16 @@ powerAnalysis <- function(marginal_list,
 
       if (parallelization == "biocparallel") {
         paraFunc <- BiocParallel::bplapply
-        if (.Platform$OS.type == "unix") {
-          BPPARAM <- BiocParallel::MulticoreParam(workers = ncores)
-        } else if (.Platform$OS.type == "windows") {
-          BPPARAM <- BiocParallel::SnowParam(workers = ncores)
+
+        if(is.null(BPPARAM)) {
+          if(.Platform$OS.type == "windows") {
+            BPPARAM <- BiocParallel::SnowParam()
+          } else {  # for unix (macOS or Linux-like)
+            BPPARAM <- BiocParallel::MulticoreParam()
+          }
+        } else if(!methods::is(BPPARAM, "BiocParallelParam")) {
+          stop("BPPARAM must be a BiocParallelParam class object ",
+               "when parallelization = 'biocparallel'.")
         }
       } else if (parallelization == "future.apply"){
         paraFunc <- future.apply::future_lapply
@@ -685,6 +703,7 @@ powerAnalysis <- function(marginal_list,
       message("Computing the statistical power...")
 
       if (parallelization == "biocparallel") {
+        BPPARAM$workers <- n_cores
         result <- unlist(paraFunc(X = 1:nsims,
                                   FUN = powerFunc,
                                   BPPARAM = BPPARAM))
@@ -692,11 +711,11 @@ powerAnalysis <- function(marginal_list,
 
         old_opt <- options("future.globals.maxSize")
         on.exit(options(old_opt), add = TRUE)
-        options(future.globals.maxSize = data_maxsize * 1000 * 1024^2)  # set max size for data_list
+        options(future.globals.maxSize = data_maxsize * 1024^3)
 
         old_plan <- future::plan()
         on.exit(future::plan(old_plan), add = TRUE)
-        future::plan(future::multisession, workers = ncores)
+        future::plan(future::multisession, workers = n_cores)
 
         result <- unlist(paraFunc(X = 1:nsims,
                                   FUN = powerFunc,
@@ -704,7 +723,7 @@ powerAnalysis <- function(marginal_list,
       } else {  # parallel or pbmcapply
         result <- unlist(paraFunc(X = 1:nsims,
                                   FUN = powerFunc,
-                                  mc.cores = ncores))
+                                  mc.cores = n_cores))
 
       }
 
@@ -840,7 +859,7 @@ powerCICalculation <- function(res,
 
 
 
-#' The wrapper function for power analysis
+#' Compute power for eQTL effects in cell types
 #'
 #' ## Parallelization options
 #' If "parallel" is used then \code{mclapply} is called from the \code{parallel} package; if
@@ -867,15 +886,15 @@ powerCICalculation <- function(res,
 runPowerAnalysis <- function(marginal_list,
                              marginal_model = "nb",
                              refit_formula = NULL,
-                             geneid = NULL,
-                             snpid = NULL,
+                             geneid,
+                             snpid,
                              celltype_colname = "cell_type",
-                             celltype_vector = NULL,
+                             celltype_vector,
                              celltype_specific_ES_list = NULL,
                              indiv_colname = "indiv",
-                             methods = NULL,
-                             nindivs = NULL,
-                             ncells = NULL,
+                             methods,
+                             nindivs,
+                             ncells,
                              nPool = NULL,
                              nIndivPerPool = NULL,
                              nCellPerPool = NULL,
@@ -885,9 +904,9 @@ runPowerAnalysis <- function(marginal_list,
                              gene_number = 800,
                              CI_nsim = 1000,
                              CI_conf = 0.05,
-                             ncores = 2L,
-                             parallelization = c("pbmcapply", "future.apply",
-                                                 "parallel", "biocparallel"),
+                             n_cores = 2L,
+                             parallelization = c("parallel", "biocparallel",
+                                                 "pbmcapply", "future.apply"),
                              BPPARAM = NULL,
                              future.seed = FALSE,
                              data_maxsize = 1) {
@@ -915,7 +934,7 @@ runPowerAnalysis <- function(marginal_list,
                                  nCellPerPool = nCellPerPool,
                                  alpha = alpha,
                                  nsims = power_nsim,
-                                 ncores = ncores,
+                                 n_cores = n_cores,
                                  parallelization = parallelization,
                                  BPPARAM = BPPARAM,
                                  future.seed = future.seed,
@@ -977,7 +996,7 @@ runPowerAnalysis <- function(marginal_list,
                                      nCellPerPool = nCellPerPool,
                                      alpha = alpha,
                                      nsims = power_nsim,
-                                     ncores = ncores,
+                                     n_cores = n_cores,
                                      parallelization = parallelization,
                                      BPPARAM = BPPARAM,
                                      future.seed = future.seed,

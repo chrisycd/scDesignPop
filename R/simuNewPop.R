@@ -3,14 +3,14 @@
 #' \code{simuNewPop} generates new simulated data based on fitted marginal and copula models.
 #' This function is adapted from simu_new function in scDesign3 v0.99.7
 #'
-#' The function takes the new covariate (if use) from \code{\link{constructDataPop}},
-#' parameter matrices from \code{\link{extractParaPop}} and multivariate Unifs
-#' from \code{\link{fitCopulaPop}}.
+#' The function takes the new covariate (if used) from [constructDataPop()],
+#' parameter matrices from [extractParaPop()], and multivariate Unifs
+#' from [fitCopulaPop()].
 #'
 #' ## Parallelization options
-#' If "parallel" is used then \code{mcmapply} is called from the \code{parallel} package; if
-#' "biocparallel" is used, then \code{bpmapply} is called from the \code{BiocParallel} package; if
-#' "future.apply" is used, then \code{future_mapply} is called from the \code{future.apply} package;
+#' If "parallel" is used then \code{mcmapply} is called from the \code{parallel} package;
+#' if "biocparallel" is used, then \code{bpmapply} is called from the \code{BiocParallel} package;
+#' if "future.apply" is used, then \code{future_mapply} is called from the \code{future.apply} package;
 #' if "pbmcapply" is used, then \code{pbmcmapply} is called from the \code{pbmcapply} package.
 #'
 #' @param sce A \code{SingleCellExperiment} object.
@@ -21,7 +21,7 @@
 #' @param zero_mat A cell by feature matrix of the zero-inflation parameter.
 #' @param quantile_mat A cell by feature matrix of the multivariate quantile.
 #' @param copula_list A list of copulas for generating the multivariate quantile
-#'                    matrix. If provided, the \code{quantile_mat} must be NULL.
+#'      matrix. If provided, the \code{quantile_mat} must be NULL.
 #' @param n_cores a positive integer value (greater or equal to 1) to specify the
 #'     number of CPU cores used in parallelization. The default is 2.
 #' @param fastmvn An logical variable. If TRUE, the sampling of multivariate Gaussian is done
@@ -36,8 +36,8 @@
 #'                   potential errors, for example, PCA.
 #' @param input_data A input count matrix.
 #' @param new_covariate A data.frame which contains covariates of targeted simulated
-#'                      data from  \code{\link{constructDataPop}}.
-#' @param important_feature important_feature A string or vector which indicates whether a gene will be used in correlation estimation or not. If this is a string, then
+#'                      data from [constructDataPop()].
+#' @param important_feature A string or vector which indicates whether a gene will be used in correlation estimation or not. If this is a string, then
 #' this string must be either "all" (using all genes) or "auto", which indicates that the genes will be automatically selected based on the proportion of zero expression across cells
 #' for each gene. Gene with zero proportion greater than 0.8 will be excluded form gene-gene correlation estimation. If this is a vector, then this should
 #' be a logical vector with length equal to the number of genes in \code{sce}. \code{TRUE} in the logical vector means the corresponding gene will be included in
@@ -46,8 +46,9 @@
 #' @param parallelization a string scalar specifying the parallelization backend
 #'     used when simulating data. Must be one of "parallel", "future.apply",
 #'     "biocparallel", or "pbmcapply". The default value is "parallel". See details.
-#' @param BPPARAM a BiocParallelParam class object (from \code{BiocParallel} R package)
-#'     that must be specified when using \code{parallelization = "biocparallel"}. Either
+#' @param BPPARAM a [BiocParallel::BiocParallelParam()] class object
+#'     (from \code{BiocParallel} R package) that may be specified when using
+#'     \code{parallelization = "biocparallel"}. Either
 #'     \code{BiocParallel::SnowParam()} or \code{BiocParallel::MulticoreParam()}
 #'     can be used to initialize, depending on the operating system. BPPARAM is
 #'     not used in other parallelization options. The default is NULL.
@@ -87,8 +88,8 @@ simuNewPop <- function(sce,
                        input_data,
                        new_covariate,
                        important_feature = "all",
-                       parallelization = c("pbmcapply", "future.apply",
-                                           "parallel", "biocparallel"),
+                       parallelization = c("parallel", "biocparallel",
+                                           "pbmcapply", "future.apply"),
                        BPPARAM = NULL,
                        future.seed = FALSE,
                        data_maxsize = 1,
@@ -116,7 +117,7 @@ simuNewPop <- function(sce,
         stop("You can only provide either the quantile_mat or the copula_list!")
     }
 
-    # check if user inputted new covariates
+    # check if same new covariates as train data
     data_temp <- input_data[, colnames(new_covariate), drop = FALSE]
 
     if(identical(data_temp, new_covariate)){
@@ -125,9 +126,9 @@ simuNewPop <- function(sce,
 
     qc_gene_idx <- which(!rownames(sce) %in% filtered_gene)
 
-    # filter genes exceeding mean value
+    # genes exceeding mean value
     mean_lim_idx <- which(apply(mean_mat, 2, function(col_vec) any(col_vec >= mean_limit)))
-    qc_gene_idx <- base::setdiff(qc_gene_idx, mean_lim_idx)
+    # qc_gene_idx <- base::setdiff(qc_gene_idx, mean_lim_idx)
 
     if(length(family_use) != 1){
         family_use <- family_use[qc_gene_idx]
@@ -253,7 +254,7 @@ simuNewPop <- function(sce,
 
         newmvn <-
             do.call(rbind, lapply(newmvn.list, function(x) {
-                x$new_mvu[, qc_gene_idx]  # use filtered genes
+                x$new_mvu
                 }))
 
         newmvn[as.numeric(rownames(newmvn)), ] <- newmvn
@@ -305,14 +306,25 @@ simuNewPop <- function(sce,
             qfvec <-
                 gamlss.dist::qZIP(p = para_mat[, 3],
                                   mu = para_mat[, 1],
-                                  sigma = ifelse(para_mat[, 4] != 0, para_mat[, 4],  2.2e-16))  ## Avoid zero zero-inflated prob
+                                  sigma = ifelse(para_mat[, 4] != 0, para_mat[, 4], .Machine$double.eps))  ## Avoid zero zero-inflated prob
         } else if (y == "zinb") {
+
+            ## avoids excess qZINBI compute time when NB mean exceeds 1e8
+            mu_scaled <- para_mat[, 1]
+            is_scaled <- mu_scaled > 1e+8  # logic vec for scaling condition
+            k <- ifelse(is_scaled, mu_scaled / 1e+4, 1)  # dynamic k based on ratio
+
+            # apply scaling
+            mu_scaled <- mu_scaled / k
 
             qfvec <-
                 gamlss.dist::qZINBI(p = para_mat[, 3],
-                                    mu = para_mat[, 1],
+                                    mu = mu_scaled,  # use modified mu vec
                                     sigma = para_mat[, 2],
-                                    nu = ifelse(para_mat[, 4] != 0, para_mat[, 4],  2.2e-16))
+                                    nu = ifelse(para_mat[, 4] != 0, para_mat[, 4], .Machine$double.eps))
+
+            # scale quantiles back to original
+            qfvec[is_scaled] <- round(qfvec[is_scaled] * k[is_scaled])
         } else {
             stop("Distribution of gamlss must be one of gaussian, poisson, nb, zip or zinb!")
         }
@@ -336,10 +348,16 @@ simuNewPop <- function(sce,
 
     if(parallelization == "biocparallel"){
         paraFunc <- BiocParallel::bpmapply
-        if (.Platform$OS.type == "unix") {
-            BPPARAM <- BiocParallel::MulticoreParam(workers = n_cores)
-        } else if (.Platform$OS.type == "windows") {
-            BPPARAM <- BiocParallel::SnowParam(workers = n_cores)
+
+        if(is.null(BPPARAM)) {
+            if(.Platform$OS.type == "windows") {
+                BPPARAM <- BiocParallel::SnowParam()
+            } else {  # for unix (macOS or Linux-like)
+                BPPARAM <- BiocParallel::MulticoreParam()
+            }
+        } else if(!methods::is(BPPARAM, "BiocParallelParam")) {
+            stop("BPPARAM must be a BiocParallelParam class object ",
+                 "when parallelization = 'biocparallel'.")
         }
     } else if (parallelization == "future.apply"){
         paraFunc <- future.apply::future_mapply
@@ -356,7 +374,7 @@ simuNewPop <- function(sce,
     }
 
     if (parallelization == "biocparallel") {
-        # BPPARAM$workers <- n_cores  # old code
+        BPPARAM$workers <- n_cores
         mat <-  paraFunc(mat_function,
                          x = seq_len(dim(sce)[1])[qc_gene_idx],
                          y = family_use,
@@ -366,7 +384,7 @@ simuNewPop <- function(sce,
 
         old_opt <- options("future.globals.maxSize")
         on.exit(options(old_opt), add = TRUE)
-        options(future.globals.maxSize = data_maxsize * 1000 * 1024^2)
+        options(future.globals.maxSize = data_maxsize * 1024^3)
 
         old_plan <- future::plan()
         on.exit(future::plan(old_plan), add = TRUE)
