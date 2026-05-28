@@ -147,7 +147,7 @@ power_data <- runPowerAnalysis(
     gene_number = 800,
     CI_nsim = 1000,
     CI_conf = 0.05,
-    ncores = 25
+    n_cores = 25
 )
 ```
 
