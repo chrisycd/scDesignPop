@@ -387,14 +387,18 @@ constructDataPop <- function(sce,
 
 
     # add corr group for cell type copula
-    covariate_df <- covariate_df %>%
-        { if(copula_variable==celltype_colname) dplyr::mutate(., corr_group = as.integer(!!rlang::sym(celltype_colname)))
-            else dplyr::mutate(., corr_group = 1L) }
+    if (copula_variable == celltype_colname) {
+        covariate_df$corr_group <- as.integer(as.factor(covariate_df[[celltype_colname]]))
+    } else {
+        covariate_df$corr_group <- 1L
+    }
 
-    if(!is.null(new_covariate)) {
-        new_covariate <- new_covariate %>%
-            { if(copula_variable==celltype_colname) dplyr::mutate(., corr_group = as.integer(!!rlang::sym(celltype_colname)))
-                else dplyr::mutate(., corr_group = 1L) }
+    if (!is.null(new_covariate)) {
+        if (copula_variable == celltype_colname) {
+            new_covariate$corr_group <- as.integer(as.factor(new_covariate[[celltype_colname]]))
+        } else {
+            new_covariate$corr_group <- 1L
+        }
     }
 
     data_list <- list("count_mat" = count_mat,

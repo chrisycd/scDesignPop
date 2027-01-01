@@ -662,6 +662,8 @@ calcMeanVector.glmmTMB <- function(fit,
     } else {  # has new covariate
 
         if (has_newindiv) {
+            # Update glmmTMB model to prevent errors from reading saved objects on disk
+            fit <- glmmTMB::up2date(fit)
 
             # get sigma param and individuals
             rand_sd <- getRandEffVarCov.glmmTMB(fit = fit,
